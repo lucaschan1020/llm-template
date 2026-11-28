@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Blocks a commit that changes source files without touching docs.
+# Edit the two patterns below for the project.
+SRC_PATTERN='^(src/|lib/|app/)'
+DOCS_PATTERN='^(docs/|README\.md$|CLAUDE\.md$)'
+
+[ "${SKIP_DOCS_CHECK:-}" = "1" ] && exit 0
+
+staged=$(git diff --cached --name-only --diff-filter=ACMRD)
+echo "$staged" | grep -Eq "$SRC_PATTERN" || exit 0
+echo "$staged" | grep -Eq "$DOCS_PATTERN" && exit 0
+
+cat >&2 <<MSG
+Commit blocked: source files changed but no docs were staged.
+
+1. Run: git diff --cached
+2. Read docs/documentation.md and the docs index in CLAUDE.md.
+3. Update each doc whose facts the diff changes (architecture, design,
+   interfaces, commands), then stage it and commit again.
+4. If the diff changes nothing a doc describes, commit with:
+   SKIP_DOCS_CHECK=1 git commit ...
+   and say in your reply why no doc needed updating.
+MSG
+exit 1
